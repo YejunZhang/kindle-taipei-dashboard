@@ -1,0 +1,46 @@
+name: Update Taipei Kindle Weather Dashboard
+
+on:
+  schedule:
+    # Run every 30 minutes
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow and Noto CJK font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          pip install -r requirements.txt
+
+      - name: Render Taipei weather dashboard (1072x1448 grayscale PNG)
+        run: python render_dashboard.py --output dashboard.png
+
+      - name: Publish dashboard.png to output branch
+        run: |
+          mkdir -p /tmp/out
+          cp dashboard.png /tmp/out/dashboard.png
+          cd /tmp/out
+          git init -b output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dashboard.png
+          git commit -m "Update Taipei weather dashboard $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" output:output
